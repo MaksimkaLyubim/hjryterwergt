@@ -1,0 +1,28 @@
+# Build products
+/build/
+/out/
+/bin/
+/Debug/
+/Release/
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.lib
+*.exp
+
+# Visual Studio / CMake
+.vs/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CMakeUserPresets.json
+
+# Local models and runtime data
+*.gguf
+*.gguf.part
+*.log
+*.tmp

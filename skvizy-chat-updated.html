@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skvizy Chat — интерфейс чата</title>
+<style>
+:root{color-scheme:dark;--bg:#212121;--panel:#2f2f2f;--panel2:#262626;--text:#ececec;--muted:#a3a3a3;--line:#414141;--accent:#fff;--blue:#8b5cf6}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column}
+.topbar{height:58px;flex:none;display:flex;align-items:center;padding:0 22px;border-bottom:1px solid #ffffff0d;background:#212121eF;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.1px}
+.logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(145deg,#eee,#888);display:grid;place-items:center;color:#222;font-weight:900;font-size:15px}
+.top-right{margin-left:auto;color:var(--muted);font-size:12px}
+main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.conversation{width:min(820px,100%);margin:0 auto;flex:1;min-height:0;overflow-y:auto;padding:34px 26px 26px;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.conversation::-webkit-scrollbar{width:8px}.conversation::-webkit-scrollbar-thumb{background:#555;border-radius:10px}
+.welcome{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px 0 90px;transition:opacity .2s,transform .25s}
+.welcome h1{font-size:clamp(28px,4vw,38px);letter-spacing:-1.3px;margin:0 0 9px;font-weight:650}
+.welcome p{color:var(--muted);margin:0;font-size:15px}
+.messages{display:flex;flex-direction:column;gap:27px;padding-bottom:24px}
+.message{display:flex;gap:13px;align-items:flex-start;animation:appear .18s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.avatar{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.user .avatar{background:#454545;color:#fff}.assistant .avatar{background:#d9f99d;color:#202b13}
+.content{min-width:0;flex:1;padding-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.role{font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.user .content{background:#303030;border:1px solid #414141;border-radius:18px;padding:12px 16px;flex:0 1 auto;max-width:90%}
+.user{justify-content:flex-end}.user .avatar{order:2}.user .role{display:none}
+.assistant .content{max-width:100%}
+.typing{display:inline-flex;gap:5px;padding:9px 0}.typing i{width:6px;height:6px;background:#aaa;border-radius:50%;animation:pulse 1s infinite ease-in-out}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.composer-wrap{flex:none;padding:12px 20px 20px;background:linear-gradient(transparent,var(--bg) 18%)}
+.composer{width:min(820px,100%);margin:0 auto;background:var(--panel);border:1px solid #484848;border-radius:25px;padding:12px 13px 10px 19px;box-shadow:0 8px 30px #0003;transition:border-color .15s,box-shadow .15s}
+.composer:focus-within{border-color:#666;box-shadow:0 8px 34px #0004}
+.editor-wrap{position:relative}
+textarea{display:block;width:100%;min-height:28px;max-height:190px;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;line-height:1.5;padding:3px 2px 7px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#555 transparent}
+/* Fade is activated only after the textarea has been scrolled down. */
+textarea.is-scrolled{mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.16) 12px,#000 58px);-webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.16) 12px,#000 58px)}
+textarea::placeholder{color:#999}
+.composer-bottom{display:flex;align-items:center;gap:10px;min-height:36px}
+.left-tools{display:flex;align-items:center;gap:8px;min-width:0}
+.tool-button{height:34px;min-width:34px;border:0;background:transparent;color:#bcbcbc;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;border-radius:10px;cursor:pointer;font:inherit;font-size:12px;white-space:nowrap;transition:background .15s,color .15s}
+.tool-button:hover{background:#ffffff0d;color:#fff}
+.tool-button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mode-wrap{position:relative}
+.mode-menu{position:absolute;left:0;bottom:43px;min-width:190px;padding:6px;background:#252525;border:1px solid #484848;border-radius:13px;box-shadow:0 12px 35px #0009;display:none;z-index:5}
+.mode-menu.open{display:block}
+.mode-option{display:flex;width:100%;align-items:center;gap:9px;border:0;background:transparent;color:#ddd;padding:9px 10px;border-radius:8px;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.mode-option:hover,.mode-option[aria-selected="true"]{background:#ffffff12}
+.mode-option small{display:block;color:#929292;font-size:10px;margin-top:1px}
+.spacer{flex:1}
+.send{width:36px;height:36px;flex:none;border:0;border-radius:50%;background:#f2f2f2;color:#222;display:grid;place-items:center;cursor:pointer;transition:transform .12s,opacity .12s}
+.send:hover{transform:scale(1.05)}.send:disabled{opacity:.35;cursor:default;transform:none}
+.send svg{width:18px;height:18px}
+.file-input{display:none}
+.file-chip{display:none;align-items:center;gap:7px;margin:7px 0 2px;padding:6px 9px;border-radius:9px;background:#242424;color:#cfcfcf;font-size:11px;max-width:100%;width:max-content}
+.file-chip.visible{display:flex}
+.file-chip-name{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remove-file{border:0;background:transparent;color:#aaa;cursor:pointer;font-size:16px;line-height:1;padding:0 2px}
+.hint{font-size:11px;color:#929292}
+.footer-note{text-align:center;color:#777;font-size:11px;margin:9px auto 0;width:min(820px,100%)}
+@media(max-width:600px){.topbar{padding:0 15px}.conversation{padding:22px 16px}.composer-wrap{padding:8px 12px 12px}.hint{display:none}.top-right{display:none}.composer{padding-left:13px}.tool-button{padding:0 6px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="logo">S</div><span>Skvizy Chat</span></div>
+    <div class="top-right">Интерфейс-прототип</div>
+  </header>
+  <main>
+    <section class="conversation" id="conversation" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h1>С чего начнём?</h1>
+        <p>Напиши сообщение — нажми Ctrl + Enter, чтобы отправить.</p>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+    <div class="composer-wrap">
+      <form class="composer" id="composerForm">
+        <div class="editor-wrap">
+          <textarea id="prompt" rows="1" placeholder="Напиши сообщение..." aria-label="Сообщение"></textarea>
+        </div>
+        <div class="file-chip" id="fileChip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5 12.5 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+          <span class="file-chip-name" id="fileName"></span>
+          <button class="remove-file" id="removeFile" type="button" aria-label="Убрать файл">×</button>
+        </div>
+        <div class="composer-bottom">
+          <div class="left-tools">
+            <input class="file-input" id="fileInput" type="file">
+            <button class="tool-button" id="attachButton" type="button" title="Прикрепить файл" aria-label="Прикрепить файл">
+              <svg viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+            </button>
+            <div class="mode-wrap">
+              <button class="tool-button" id="modeButton" type="button" aria-haspopup="true" aria-expanded="false">
+                <svg viewBox="0 0 24 24"><path d="M9 4.5a4 4 0 0 0-4 4 4.5 4.5 0 0 0 0 7 4 4 0 0 0 4 4M15 4.5a4 4 0 0 1 4 4 4.5 4.5 0 0 1 0 7 4 4 0 0 1-4 4M12 3v18"/></svg>
+                <span id="modeLabel">Обычный</span>
+                <svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="m7 10 5 5 5-5"/></svg>
+              </button>
+              <div class="mode-menu" id="modeMenu" role="listbox" aria-label="Режим ответа">
+                <button class="mode-option" type="button" data-mode="Обычный" aria-selected="true"><span>◉</span><span>Обычный<small>Стандартный режим ответа</small></span></button>
+                <button class="mode-option" type="button" data-mode="Размышление" aria-selected="false"><span>◇</span><span>Размышление<small>Больше времени на сложные задачи</small></span></button>
+                <button class="mode-option" type="button" data-mode="Быстрый" aria-selected="false"><span>ϟ</span><span>Быстрый<small>Короткий ответ с минимальной задержкой</small></span></button>
+              </div>
+            </div>
+          </div>
+          <span class="hint">Ctrl + Enter — отправить · Enter — новая строка</span>
+          <span class="spacer"></span>
+          <button class="send" id="send" type="submit" aria-label="Отправить" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
+      <div class="footer-note">Это демонстрационный интерфейс. Для настоящих ответов AI подключи backend SkvizyGPT.</div>
+    </div>
+  </main>
+</div>
+<script>
+const form = document.getElementById('composerForm');
+const input = document.getElementById('prompt');
+const send = document.getElementById('send');
+const messages = document.getElementById('messages');
+const welcome = document.getElementById('welcome');
+const conversation = document.getElementById('conversation');
+const fileInput = document.getElementById('fileInput');
+const fileChip = document.getElementById('fileChip');
+const fileName = document.getElementById('fileName');
+const modeButton = document.getElementById('modeButton');
+const modeMenu = document.getElementById('modeMenu');
+let selectedFile = null;
+let selectedMode = 'Обычный';
+
+function resizeInput(){
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 190) + 'px';
+}
+function updateSend(){ send.disabled = !input.value.trim() && !selectedFile; }
+function updateFade(){
+  input.classList.toggle('is-scrolled', input.scrollTop > 3);
+}
+input.addEventListener('input', () => { resizeInput(); updateSend(); });
+input.addEventListener('scroll', updateFade, {passive:true});
+input.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+document.getElementById('attachButton').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  selectedFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+  fileName.textContent = selectedFile ? selectedFile.name : '';
+  fileChip.classList.toggle('visible', !!selectedFile);
+  updateSend();
+});
+document.getElementById('removeFile').addEventListener('click', () => {
+  fileInput.value = '';
+  selectedFile = null;
+  fileChip.classList.remove('visible');
+  updateSend();
+});
+modeButton.addEventListener('click', () => {
+  const open = modeMenu.classList.toggle('open');
+  modeButton.setAttribute('aria-expanded', String(open));
+});
+modeMenu.querySelectorAll('[data-mode]').forEach(option => {
+  option.addEventListener('click', () => {
+    selectedMode = option.dataset.mode;
+    document.getElementById('modeLabel').textContent = selectedMode;
+    modeMenu.querySelectorAll('[data-mode]').forEach(item => item.setAttribute('aria-selected', String(item === option)));
+    modeMenu.classList.remove('open');
+    modeButton.setAttribute('aria-expanded', 'false');
+  });
+});
+document.addEventListener('click', e => {
+  if(!e.target.closest('.mode-wrap')){
+    modeMenu.classList.remove('open');
+    modeButton.setAttribute('aria-expanded', 'false');
+  }
+});
+function addMessage(text, role, attachmentName){
+  const row = document.createElement('article');
+  row.className = 'message ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = role === 'user' ? 'Вы' : 'S';
+  const body = document.createElement('div');
+  body.className = 'content';
+  if(role === 'assistant'){
+    const label = document.createElement('div');
+    label.className = 'role';
+    label.textContent = 'Skvizy';
+    body.appendChild(label);
+  }
+  if(text){
+    const textNode = document.createElement('div');
+    textNode.textContent = text;
+    body.appendChild(textNode);
+  }
+  if(attachmentName){
+    const attachment = document.createElement('div');
+    attachment.className = 'role';
+    attachment.style.marginTop = '7px';
+    attachment.textContent = '📎 ' + attachmentName;
+    body.appendChild(attachment);
+  }
+  row.append(avatar, body);
+  messages.appendChild(row);
+  return row;
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if(!text && !selectedFile) return;
+  welcome.style.display = 'none';
+  addMessage(text || 'Файл прикреплён', 'user', selectedFile ? selectedFile.name : '');
+  input.value = '';
+  resizeInput();
+  input.scrollTop = 0;
+  updateFade();
+  const sentFile = selectedFile;
+  fileInput.value = '';
+  selectedFile = null;
+  fileChip.classList.remove('visible');
+  updateSend();
+  requestAnimationFrame(() => { conversation.scrollTop = conversation.scrollHeight; });
+  const row = addMessage('', 'assistant');
+  const body = row.querySelector('.content');
+  const dots = document.createElement('span');
+  dots.className = 'typing';
+  dots.innerHTML = '<i></i><i></i><i></i>';
+  body.appendChild(dots);
+  setTimeout(() => {
+    dots.remove();
+    const response = document.createElement('div');
+    response.textContent = 'Сообщение принято. Это демонстрационный ответ интерфейса. Выбранный режим: ' + selectedMode + '. Для настоящих ответов подключи AI backend.';
+    body.appendChild(response);
+    conversation.scrollTo({top: conversation.scrollHeight, behavior:'smooth'});
+  }, 650);
+  input.focus();
+});
+resizeInput();
+updateFade();
+</script>
+</body>
+</html>
